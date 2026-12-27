@@ -258,19 +258,22 @@ namespace unforge
 		public List<(UInt32, UInt32)> StructStack { get; set; } = new List<(UInt32, UInt32)> { };
 
 		public XmlElement ReadStructAtIndexAsXml(XmlElement xmlNode, UInt32 structIndex, UInt32 variantIndex)
+			=> this.ReadStructAtIndexAsXml(xmlNode, structIndex, variantIndex, false);
+
+		internal XmlElement ReadStructAtIndexAsXml(XmlElement xmlNode, UInt32 structIndex, UInt32 variantIndex, Boolean referenceOnly)
 		{
 			var position = this.Position;
 
-			if (this.StructStack.Count > DataForge.MaxPointerDepth || this.StructStack.Contains((structIndex, variantIndex))) return null;
+			if (!referenceOnly && (this.StructStack.Count > DataForge.MaxPointerDepth || this.StructStack.Contains((structIndex, variantIndex)))) return null;
+
+			this.StructStack.Add((structIndex, variantIndex));
 
 			try
 			{
-				this.StructStack.Add((structIndex, variantIndex));
-
 				var dataStruct = this.ReadStructDefinitionAtIndex(structIndex);
 				var dataMapping = this.ReadDataMappingAtIndex(structIndex);
 
-				if (dataMapping.StructCount < variantIndex) throw new IndexOutOfRangeException($"Variant Index {variantIndex} is out of range for struct {dataStruct.Name} with count {dataMapping.StructCount}");
+				if (dataMapping.StructCount <= variantIndex) throw new IndexOutOfRangeException($"Variant Index {variantIndex} is out of range for struct {dataStruct.Name} with count {dataMapping.StructCount}");
 
 				if (this.StructToDataOffsetMap.TryGetValue(structIndex, out long value))
 				{
@@ -282,13 +285,22 @@ namespace unforge
 					// this.Position = this.DataOffset;
 				}
 
-				return this.ReadStructAsXml(xmlNode, dataStruct);
+				if (!referenceOnly) return this.ReadStructAsXml(xmlNode, dataStruct);
+
+				// Keep the target's leading scalar labels without following its value.
+				foreach (var property in dataStruct.PropertyDefinitions.TakeWhile(p => p.ConversionType == EConversionType.varAttribute && p.DataType < EDataType.varClass))
+				{
+					if (dataStruct.ReadValueAsXml(xmlNode, property) is XmlAttribute attribute) xmlNode.Attributes.Append(attribute);
+				}
+
+				xmlNode.SetAttribute("value", $"{dataStruct.Name}[{variantIndex:X4}]");
+				return xmlNode;
 			}
 			finally
 			{
 				this.Position = position;
 
-				this.StructStack.Remove((structIndex, variantIndex));
+				this.StructStack.RemoveAt(this.StructStack.Count - 1);
 			}
 		}
 

@@ -256,10 +256,12 @@ namespace unforge
 						{
 							var pointer = this.StreamReader.ReadWeakPointerAtIndex(offset + firstIndex);
 							if (pointer.StructIndex == 0xFFFFFFFF) return null;
-							
-							var dataMapping = this.StreamReader.ReadDataMappingAtIndex(pointer.StructIndex);
 
-							return this.StreamReader.ReadStructAtIndexAsXml(parentNode.OwnerDocument.CreateElement(dataMapping.Name), pointer.StructIndex, pointer.VariantIndex);
+							var dataMapping = this.StreamReader.ReadDataMappingAtIndex(pointer.StructIndex);
+							var xmlNode = parentNode.OwnerDocument.CreateElement(dataMapping.Name);
+							var referenceOnly = parentNode.Name == "locations" && this.Name == "LocationCondition_NotLocations" && xmlNode.Name == "MissionProperty";
+
+							return this.StreamReader.ReadStructAtIndexAsXml(xmlNode, pointer.StructIndex, pointer.VariantIndex, referenceOnly);
 						}
 					case EDataType.varStrongPointer:
 						{
