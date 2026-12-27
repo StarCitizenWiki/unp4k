@@ -16,8 +16,8 @@ namespace unforge
 		public XmlElement ReadAsXml(XmlNode xmlNode = null)
 		{
 			// Ensure top level node for record
-			if (xmlNode is XmlDocument xmlDocument) xmlNode = xmlDocument.CreateElement(this.Name);
-			else if (xmlNode is XmlElement xmlRoot) xmlNode = xmlRoot.OwnerDocument.CreateElement(this.Name);
+			if (xmlNode is XmlDocument xmlDocument) xmlNode = xmlDocument.CreateElement(XmlConvert.EncodeLocalName(this.Name));
+			else if (xmlNode is XmlElement xmlRoot) xmlNode = xmlRoot.OwnerDocument.CreateElement(XmlConvert.EncodeLocalName(this.Name));
 
 			var xmlElement = xmlNode as XmlElement;
 			
